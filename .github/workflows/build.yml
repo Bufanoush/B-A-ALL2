@@ -1,0 +1,29 @@
+name: Build APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: |
+          f=$(ls | grep -i baall | head -1)
+          unzip -q "$f" -d /tmp/p
+          d=$(dirname "$(find /tmp/p -name settings.gradle.kts | head -1)")
+          echo "D=$d" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: 8.5
+      - name: Build
+        run: cd "$D" && gradle :app:assembleRelease --no-daemon
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "v${{ github.run_number }}" "$D/app/build/outputs/apk/release/app-release.apk" --title "B@A@ALL" --notes "APK"
